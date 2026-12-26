@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeuralBench | AI &amp; GPU Computing</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Top White Navigation Bar -->
+  <header class="top-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <a class="brand" href="#overview" data-view="overview" aria-label="NeuralBench Home">
+          <svg class="brand-mark" viewBox="0 0 28 18" width="28" height="18" aria-hidden="true">
+            <rect x="0" y="0" width="28" height="18" fill="#76b900"/>
+            <path d="M6 14V4l7 10V4m4 10V4h3.5a2.5 2.5 0 010 5H17m3.5 0a2.5 2.5 0 010 5H17"
+                  fill="none" stroke="#ffffff" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"/>
+          </svg>
+          <span class="brand-wordmark">neuralbench</span>
+        </a>
+        <span class="header-sep"></span>
+        <span class="header-category">Compute &amp; Benchmarking</span>
+      </div>
+
+      <div class="header-right">
+        <span class="header-metric" id="headerUtil">CPU --% &middot; RAM --%</span>
+        <a class="header-link" href="/docs" target="_blank" rel="noopener">API Reference</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Banner -->
+  <section class="hero">
+    <img class="hero-art" src="/static/assets/hero_cuda.jpg" alt="" onerror="this.style.display='none'" />
+    <div class="hero-scrim"></div>
+    <div class="hero-inner">
+      <p class="hero-kicker" id="heroEyebrow">Compute &amp; Benchmarking</p>
+      <h1 class="hero-title" id="pageTitle">NeuralBench</h1>
+      <p class="hero-subtitle" id="pageSubtitle">
+        Matrix kernels, inference latency, and Roofline analysis for AI workloads.
+      </p>
+      <div class="hero-actions">
+        <button class="btn-primary" id="heroCta" data-jump="matmul">Run Benchmark</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sticky Sub-Navigation -->
+  <nav class="subnav" id="navList" aria-label="Sections">
+    <div class="subnav-inner">
+      <div class="subnav-tabs">
+        <button class="subnav-item active" data-view="overview">Overview</button>
+        <button class="subnav-item" data-view="matmul">MatMul &amp; Fusion</button>
+        <button class="subnav-item" data-view="roofline">Roofline</button>
+        <button class="subnav-item" data-view="training">Training</button>
+        <button class="subnav-item" data-view="inference">Inference</button>
+        <button class="subnav-item" data-view="batch">Batch &amp; SLA</button>
+        <button class="subnav-item" data-view="compare">CPU vs GPU</button>
+        <button class="subnav-item" data-view="kernels">Kernel Lab</button>
+        <button class="subnav-item" data-view="history">History</button>
+      </div>
+      <button class="subnav-action" id="btnRecalibrate">Recalibrate</button>
+    </div>
+  </nav>
+
+  <main class="page-main">
+    <!-- ==================== 1. OVERVIEW ==================== -->
+    <section class="view active" id="view-overview">
+      <div class="band band-white band-spacious">
+        <div class="container">
+          <div class="editorial-center">
+            <h2>Performance Measurement Without Guesswork</h2>
+            <p>
+              NeuralBench pairs compiled C++17 and CUDA C++ kernels with PyTorch profiling so you can measure
+              exactly where time goes — whether a workload is limited by memory bandwidth or raw compute.
+            </p>
+            <p>
+              Compare optimization stages from naive loops through AVX2 and
+              <span class="u-link" data-jump="kernels">tiled shared memory</span>,
+              inspect <span class="u-link" data-jump="inference">tail latency</span>, and plot real
+              measurements directly against the <span class="u-link" data-jump="roofline">Roofline envelope</span>.
+            </p>
+          </div>
+
+          <!-- Quiet hairline metric strip (no heavy boxes) -->
+          <div class="metric-strip">
+            <div class="metric-cell">
+              <div class="metric-num" id="kpiPeakGflops">--</div>
+              <div class="metric-label">Peak FP32 (GFLOP/s)</div>
+              <div class="metric-note">Register-resident FMA probe</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-num" id="kpiDramBw">--</div>
+              <div class="metric-label">DRAM Bandwidth (GB/s)</div>
+              <div class="metric-note">STREAM Triad, 96 MiB working set</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-num" id="kpiRidge">--</div>
+              <div class="metric-label">Ridge Point (FLOP/B)</div>
+              <div class="metric-note">Memory-to-compute transition</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-num" id="kpiEngines">--</div>
+              <div class="metric-label">Active Native Engine</div>
+              <div class="metric-note" id="kpiEnginesSub">Checking libraries</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Two-column editorial + quiet elevated right card -->
+      <div class="band band-tint">
+        <div class="container">
+          <div class="editorial-split">
+            <div class="split-copy">
+              <p class="section-eyebrow">Overview</p>
+              <h2>One Stack From Kernels to Serving</h2>
+              <p>
+                Every benchmark separates compute time from host transfer and autograd overhead.
+                On systems without a discrete NVIDIA GPU, NeuralBench runs honestly against a locally compiled
+                C++17 engine using OpenMP and AVX2+FMA instructions, while keeping datasheet GPU ceilings
+                clearly marked as theoretical estimates.
+              </p>
+              <p>
+                Source files under <code>cuda/</code> compile cleanly with CMake on Turing, Ampere, Ada, and Hopper
+                GPUs. Export results from <span class="u-link" data-jump="compare">Google Colab</span> and import
+                them directly to compare real CPU and GPU timings side by side.
+              </p>
+              <p class="host-note" id="modeBanner">Detecting hardware...</p>
+            </div>
+
+            <aside class="callout-card">
+              <h3>Host System</h3>
+              <dl class="spec-list" id="hwSpecList"></dl>
+              <p class="callout-foot" id="sidebarMeta"></p>
+            </aside>
+          </div>
+        </div>
+      </div>
+
+      <!-- Clean flat green architecture stack diagram -->
+      <div class="band band-white">
+        <div class="container">
+          <div class="diagram-head">
+            <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="#1a1a1a" stroke-width="1.4" aria-hidden="true">
+              <path d="M22 6L6 14l16 8 16-8L22 6z"/>
+              <path d="M6 22l16 8 16-8"/>
+              <path d="M6 30l16 8 16-8"/>
+            </svg>
+            <h3>NeuralBench Stack</h3>
+          </div>
+
+          <div class="stack-diagram">
+            <div class="stack-top-row">
+              <button class="stack-green" data-jump="training">Training Lab</button>
+              <button class="stack-green" data-jump="inference">Inference Opt</button>
+              <button class="stack-green" data-jump="batch">Batch &amp; SLA</button>
+              <button class="stack-green" data-jump="roofline">Roofline</button>
+            </div>
+
+            <div class="stack-grid-box">
+              <button class="stack-tile" data-jump="matmul">SGEMM</button>
+              <button class="stack-tile" data-jump="matmul">AVX2+FMA</button>
+              <button class="stack-tile" data-jump="matmul">Fused GELU</button>
+              <button class="stack-tile" data-jump="matmul">Online Softmax</button>
+              <button class="stack-tile" data-jump="matmul">LayerNorm</button>
+              <button class="stack-tile" data-jump="matmul">Dynamic INT8</button>
+              <button class="stack-tile" data-jump="matmul">Transpose</button>
+              <button class="stack-tile" data-jump="kernels">cuBLAS Ref</button>
+              <button class="stack-tile" data-jump="training">PyTorch</button>
+              <button class="stack-tile" data-jump="matmul">NumPy BLAS</button>
+              <button class="stack-tile" data-jump="kernels">CUDA Events</button>
+              <button class="stack-tile" data-jump="history">SQLite Store</button>
+            </div>
+
+            <button class="stack-green stack-wide" data-jump="matmul">Native Kernels &amp; Operator Libraries</button>
+            <button class="stack-green stack-wide" data-jump="kernels">C++17 (OpenMP / AVX2) &amp; CUDA C++</button>
+            <button class="stack-green stack-wide" data-jump="history">FastAPI &amp; WebSocket Telemetry</button>
+            <div class="stack-green stack-wide stack-base" id="stackHardwareBar">Host Hardware</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Host utilization & recent runs -->
+      <div class="band band-tint">
+        <div class="container">
+          <div class="section-row-head">
+            <div>
+              <h3>Host Utilization</h3>
+              <p class="muted">CPU and memory usage sampled every 1.5 seconds.</p>
+            </div>
+          </div>
+          <div class="chart-frame">
+            <canvas id="telemetryCanvas" height="190"></canvas>
+          </div>
+          <div class="core-grid" id="coreHeatmap"></div>
+        </div>
+      </div>
+
+      <div class="band band-white">
+        <div class="container">
+          <div class="section-row-head">
+            <div>
+              <h3>Recent Runs</h3>
+              <p class="muted">Stored locally in SQLite.</p>
+            </div>
+            <button class="btn-outline-dark btn-sm" data-jump="history">View all</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>Category</th><th>Name</th><th>Device</th><th>Summary</th><th>Recorded</th></tr>
+              </thead>
+              <tbody id="recentRunsBody">
+                <tr><td colspan="5" class="muted center">No runs recorded yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. MATMUL & FUSION ==================== -->
+    <section class="view" id="view-matmul">
+      <div class="toolbar-band">
+        <div class="container toolbar-inner">
+          <div class="ctrl-group">
+            <label for="mmM">M</label>
+            <select id="mmM"><option value="256">256</option><option value="512" selected>512</option><option value="768">768</option><option value="1024">1024</option></select>
+          </div>
+          <div class="ctrl-group">
+            <label for="mmK">K</label>
+            <select id="mmK"><option value="256">256</option><option value="512" selected>512</option><option value="768">768</option><option value="1024">1024</option></select>
+          </div>
+          <div class="ctrl-group">
+            <label for="mmN">N</label>
+            <select id="mmN"><option value="256">256</option><option value="512" selected>512</option><option value="768">768</option><option value="1024">1024</option></select>
+          </div>
+          <div class="ctrl-group">
+            <label for="mmAct">Activation</label>
+            <select id="mmAct"><option value="gelu" selected>GELU</option><option value="relu">ReLU</option><option value="none">None</option></select>
+          </div>
+          <div class="ctrl-group">
+            <label for="mmRepeats">Repeats</label>
+            <input type="number" id="mmRepeats" value="5" min="1" max="20" />
+          </div>
+          <label class="checkbox-inline"><input type="checkbox" id="mmNaive" checked /> Include naive i-j-k</label>
+          <button class="btn-primary btn-sm" id="btnRunMatmul">Run GEMM</button>
+          <span class="toolbar-status" id="mmStatus"></span>
+        </div>
+      </div>
+
+      <div class="band band-white">
+        <div class="container stack-lg">
+          <div class="metric-strip" id="mmKpis" style="display:none;">
+            <div class="metric-cell"><div class="metric-num" id="mmPeakGflops">--</div><div class="metric-label">Peak GFLOP/s</div></div>
+            <div class="metric-cell"><div class="metric-num" id="mmBestMs">--</div><div class="metric-label">Fastest (ms)</div></div>
+            <div class="metric-cell"><div class="metric-num" id="mmTopSpeedup">--</div><div class="metric-label">Max Speedup</div></div>
+            <div class="metric-cell"><div class="metric-num" id="mmAi">--</div><div class="metric-label">Arithmetic Intensity (FLOP/B)</div></div>
+          </div>
+
+          <div>
+            <div class="section-row-head">
+              <div>
+                <h3>SGEMM Throughput Ladder</h3>
+                <p class="muted">Single-precision matrix multiplication across C++17, NumPy BLAS, and PyTorch (plus CUDA when available).</p>
+              </div>
+            </div>
+            <div class="chart-frame">
+              <canvas id="mmBarCanvas" height="295"></canvas>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="subhead">Measurements &amp; Numerical Verification</h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Stage</th><th>Kernel</th><th>Device</th><th>Time (ms)</th><th>GFLOP/s</th><th>Eff. BW</th><th>Speedup</th><th>Roofline</th><th>Max Err</th><th>Rel L2</th></tr>
+                </thead>
+                <tbody id="mmTableBody">
+                  <tr><td colspan="10" class="muted center">Run a GEMM benchmark to see measurements.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="band band-tint">
+        <div class="container">
+          <div class="section-row-head">
+            <div>
+              <h3>Fused Operators &amp; Memory Microbenchmarks</h3>
+              <p class="muted">Comparing extra memory passes against fused tile epilogues, online reductions, and blocked cache access.</p>
+            </div>
+          </div>
+          <div class="micro-grid" id="mmMicroGrid">
+            <div class="muted">Run a GEMM benchmark above to measure fused operators.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. ROOFLINE ==================== -->
+    <section class="view" id="view-roofline">
+      <div class="toolbar-band">
+        <div class="container toolbar-inner">
+          <span class="toolbar-label">Reference GPU specs (theoretical):</span>
+          <div class="chip-toggles" id="rooflineToggles"></div>
+        </div>
+      </div>
+
+      <div class="band band-white">
+        <div class="container stack-lg">
+          <div style="position:relative;">
+            <div class="section-row-head">
+              <div>
+                <h3>Log-Log Roofline Model</h3>
+                <p class="muted">Solid line is calibrated host CPU; dashed lines are published NVIDIA GPU datasheet ceilings.</p>
+              </div>
+            </div>
+            <div class="chart-frame">
+              <canvas id="rooflineCanvas" height="440"></canvas>
+            </div>
+            <div class="chart-tooltip" id="rooflineTooltip" hidden></div>
+          </div>
+
+          <div>
+            <h3 class="subhead">Hardware Ceilings</h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Hardware</th><th>Basis</th><th>Peak FP32 (TFLOP/s)</th><th>Peak BW (GB/s)</th><th>Ridge (FLOP/B)</th><th>Memory</th></tr>
+                </thead>
+                <tbody id="rooflineTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. TRAINING ==================== -->
+    <section class="view" id="view-training">
+      <div class="toolbar-band">
+        <div class="container toolbar-inner">
+          <div class="ctrl-group">
+            <label for="trDataset">Dataset</label>
+            <select id="trDataset">
+              <option value="spiral" selected>Spiral (8-dim)</option>
+              <option value="moons">Moons (6-dim)</option>
+              <option value="high_dim">High-Dim (128-dim)</option>
+              <option value="vision_grid">Vision (1×28×28)</option>
+            </select>
+          </div>
+          <div class="ctrl-group">
+            <label for="trArch">Model</label>
+            <select id="trArch">
+              <option value="mlp" selected>MLP</option>
+              <option value="resnet_mlp">Residual MLP</option>
+              <option value="cnn">ConvNet 2D</option>
+              <option value="transformer">Mini Transformer</option>
+            </select>
+          </div>
+          <div class="ctrl-group">
+            <label for="trEpochs">Epochs</label>
+            <input type="number" id="trEpochs" value="10" min="1" max="40" />
+          </div>
+          <div class="ctrl-group">
+            <label for="trBatch">Batch</label>
+            <select id="trBatch"><option value="32">32</option><option value="64" selected>64</option><option value="128">128</option><option value="256">256</option></select>
+          </div>
+          <div class="ctrl-group">
+            <label for="trHidden">Hidden</label>
+            <select id="trHidden"><option value="128">128</option><option value="256" selected>256</option><option value="512">512</option></select>
+          </div>
+          <div class="ctrl-group">
+            <label for="trDevice">Device</label>
+            <select id="trDevice"><option value="auto" selected>Auto</option><option value="cpu">CPU</option><option value="cuda">CUDA</option></select>
+          </div>
+          <label class="checkbox-inline"><input type="checkbox" id="trNumpy" checked /> NumPy baseline</label>
+          <button class="btn-primary btn-sm" id="btnRunTrain">Start Training</button>
+          <span class="toolbar-status" id="trStatus"></span>
+        </div>
+      </div>
+
+      <div class="band band-white">
+        <div class="container stack-lg">
+          <div class="metric-strip">
+            <div class="metric-cell"><div class="metric-num" id="trValAcc">--</div><div class="metric-label">Validation Accuracy</div></div>
+            <div class="metric-cell"><div class="metric-num" id="trSps">--</div><div class="metric-label">Samples / sec</div></div>
+            <div class="metric-cell"><div class="metric-num" id="trGflops">--</div><div class="metric-label">Est. GFLOP/s</div></div>
+            <div class="metric-cell"><div class="metric-num" id="trParams">--</div><div class="metric-label">Parameters</div><div class="metric-note" id="trSize"></div></div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <h3 class="subhead">Loss</h3>
+              <div class="chart-frame"><canvas id="trLossCanvas" height="250"></canvas></div>
+            </div>
+            <div>
+              <h3 class="subhead">Accuracy</h3>
+              <div class="chart-frame"><canvas id="trAccCanvas" height="250"></canvas></div>
+            </div>
+          </div>
+
+          <div id="trNumpyComparePanel" hidden>
+            <h3 class="subhead">Pure NumPy vs PyTorch</h3>
+            <div id="trNumpyCompareBody"></div>
+          </div>
+
+          <div>
+            <h3 class="subhead">Epoch Log</h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Epoch</th><th>Train Loss</th><th>Val Loss</th><th>Train Acc</th><th>Val Acc</th><th>Epoch (ms)</th><th>Step (ms)</th><th>Samples/s</th><th>GFLOP/s</th><th>Grad Norm</th></tr>
+                </thead>
+                <tbody id="trTableBody">
+                  <tr><td colspan="10" class="muted center">Start training to stream epoch metrics.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. INFERENCE ==================== -->
+    <section class="view" id="view-inference">
+      <div class="toolbar-band">
+        <div class="container toolbar-inner">
+          <div class="ctrl-group">
+            <label for="infArch">Model</label>
+            <select id="infArch">
+              <option value="mlp" selected>MLP</option>
+              <option value="resnet_mlp">Residual MLP</option>
+              <option value="cnn">ConvNet 2D</option>
+              <option value="transformer">Mini Transformer</option>
+            </select>
+          </div>
+          <div class="ctrl-group">
+            <label for="infDataset">Input</label>
+            <select id="infDataset">
+              <option value="high_dim" selected>High-Dim (128)</option>
+              <option value="vision_grid">Vision (1×28×28)</option>
+              <option value="spiral">Spiral (8)</option>
+            </select>
+          </div>
+          <div class="ctrl-group">
+            <label for="infHidden">Hidden</label>
+            <select id="infHidden"><option value="128">128</option><option value="256" selected>256</option><option value="512">512</option></select>
+          </div>
+          <div class="ctrl-group">
+            <label for="infBatch">Batch</label>
+            <select id="infBatch"><option value="1">1</option><option value="16">16</option><option value="64" selected>64</option><option value="128">128</option></select>
+          </div>
+          <div class="ctrl-group">
+            <label for="infIters">Iterations</label>
+            <input type="number" id="infIters" value="60" min="15" max="300" />
+          </div>
+          <button class="btn-primary btn-sm" id="btnRunInf">Run Inference Suite</button>
+          <span class="toolbar-status" id="infStatus"></span>
+        </div>
+      </div>
+
+      <div class="band band-white">
+        <div class="container stack-lg">
+          <div class="grid-2">
+            <div>
+              <h3 class="subhead">Latency Percentiles (p50 vs p99)</h3>
+              <div class="chart-frame"><canvas id="infBarCanvas" height="270"></canvas></div>
+            </div>
+            <div>
+              <h3 class="subhead">Distribution Histogram</h3>
+              <p class="muted sub-caption" id="infHistSubtitle">Select a row below to inspect its spread.</p>
+              <div class="chart-frame"><canvas id="infHistCanvas" height="250"></canvas></div>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="subhead">Variant Comparison</h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Variant</th><th>Precision</th><th>p50 (ms)</th><th>p95 (ms)</th><th>p99 (ms)</th><th>p99/p50</th><th>Samples/s</th><th>Speedup</th><th>Size (MB)</th><th>Cosine</th><th>Top-1</th></tr>
+                </thead>
+                <tbody id="infTableBody">
+                  <tr><td colspan="11" class="muted center">Run inference suite to populate results.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 6. BATCH & SLA ==================== -->
+    <section class="view" id="view-batch">
+      <div class="toolbar-band">
+        <div class="container toolbar-inner">
+          <div class="ctrl-group">
+            <label for="bsArch">Model</label>
+            <select id="bsArch">
+              <option value="mlp" selected>MLP</option>
+              <option value="resnet_mlp">Residual MLP</option>
+              <option value="cnn">ConvNet 2D</option>
+              <option value="transformer">Mini Transformer</option>
+            </select>
+          </div>
+          <div class="ctrl-group">
+            <label for="bsDataset">Input</label>
+            <select id="bsDataset">
+              <option value="high_dim" selected>High-Dim (128)</option>
+              <option value="vision_grid">Vision (1×28×28)</option>
+            </select>
+          </div>
+          <div class="ctrl-group">
+            <label for="bsSla">p99 SLA: <strong id="bsSlaVal">10</strong> ms</label>
+            <input type="range" id="bsSla" min="1" max="100" value="10" />
+          </div>
+          <button class="btn-primary btn-sm" id="btnRunBatch">Run Sweep</button>
+          <span class="toolbar-status" id="bsStatus"></span>
+        </div>
+      </div>
+
+      <div class="band band-white">
+        <div class="container stack-lg">
+          <div class="metric-strip">
+            <div class="metric-cell"><div class="metric-num" id="bsPeakBatch">--</div><div class="metric-label">Peak Throughput Batch</div><div class="metric-note" id="bsPeakSps">--</div></div>
+            <div class="metric-cell"><div class="metric-num" id="bsSlaBatch">--</div><div class="metric-label">SLA-Optimal Batch</div><div class="metric-note" id="bsSlaSps">--</div></div>
+            <div class="metric-cell"><div class="metric-num" id="bsDevice">--</div><div class="metric-label">Device</div></div>
+          </div>
+
+          <div>
+            <h3 class="subhead">Throughput vs p99 Tail Latency</h3>
+            <div class="chart-frame"><canvas id="bsChartCanvas" height="310"></canvas></div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>Batch</th><th>Mean (ms)</th><th>p50 (ms)</th><th>p95 (ms)</th><th>p99 (ms)</th><th>Per-Sample</th><th>Samples/s</th><th>GFLOP/s</th><th>RSS (MB)</th><th>SLA</th></tr>
+              </thead>
+              <tbody id="bsTableBody">
+                <tr><td colspan="10" class="muted center">Run a batch sweep to evaluate throughput and SLA limits.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 7. CPU vs GPU ==================== -->
+    <section class="view" id="view-compare">
+      <div class="band band-white">
+        <div class="container stack-lg">
+          <p class="host-note" id="compareBanner">Checking CUDA status...</p>
+
+          <div class="editorial-split">
+            <div class="split-copy">
+              <p class="section-eyebrow">Remote GPU Results</p>
+              <h3>Import Measured CUDA Data</h3>
+              <p class="muted">
+                Run <code>scripts/run_colab_gpu.ipynb</code> on a Google Colab T4, L4, or A100 runtime and upload the
+                exported JSON to view real measured CPU and GPU timings together.
+              </p>
+              <div class="import-box">
+                <input type="file" id="cudaJsonFile" accept=".json" />
+                <button class="btn-primary btn-sm" id="btnImportCuda">Import JSON</button>
+              </div>
+              <p class="muted" id="importedCudaStatus"></p>
+            </div>
+
+            <aside class="callout-card">
+              <h3>Latest Imported CUDA Run</h3>
+              <div id="measuredCompareWrap" class="muted">
+                No measured CUDA run imported yet. Upload an export from Colab or any NVIDIA host.
+              </div>
+            </aside>
+          </div>
+        </div>
+      </div>
+
+      <div class="band band-tint">
+        <div class="container stack-lg">
+          <div class="section-row-head">
+            <div>
+              <h3>Theoretical Roofline Scaling Estimates</h3>
+              <p class="muted">Analytical estimate from published NVIDIA datasheet specs assuming 55% Roofline efficiency. Not measured hardware output.</p>
+            </div>
+          </div>
+          <div class="chart-frame"><canvas id="gpuProjCanvas" height="250"></canvas></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>Reference GPU</th><th>Arch</th><th>AI (FLOP/B)</th><th>Regime</th><th>Est. GFLOP/s</th><th>Est. Time (ms)</th><th>Est. Speedup</th><th>Basis</th></tr>
+              </thead>
+              <tbody id="gpuProjTableBody">
+                <tr><td colspan="8" class="muted center">Run a MatMul benchmark first to generate estimates.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 8. KERNEL LAB ==================== -->
+    <section class="view" id="view-kernels">
+      <div class="band band-white">
+        <div class="container">
+          <div class="grid-2-wide">
+            <div>
+              <div class="section-row-head">
+                <div>
+                  <h3>Kernel Source</h3>
+                  <p class="muted">Read directly from <code>cuda/src/</code> and <code>cpp/src/</code>.</p>
+                </div>
+                <select id="kernelSelect"></select>
+              </div>
+              <div id="kernelMeta" class="kernel-meta"></div>
+              <pre class="code-box"><code id="kernelSourceCode">Loading source...</code></pre>
+            </div>
+
+            <aside class="callout-card">
+              <h3>SM Occupancy &amp; Bank Conflicts</h3>
+              <p class="muted" style="margin: 0 0 16px;">Theoretical residency based on SM warp, register, and shared-memory limits.</p>
+              <div class="form-stack">
+                <div class="ctrl-group">
+                  <label for="occGpu">Architecture</label>
+                  <select id="occGpu">
+                    <option value="t4">NVIDIA T4 (Turing, 7.5)</option>
+                    <option value="l4">NVIDIA L4 (Ada, 8.9)</option>
+                    <option value="rtx4090">RTX 4090 (Ada, 8.9)</option>
+                    <option value="a100_sxm" selected>A100 SXM (Ampere, 8.0)</option>
+                    <option value="h100_sxm">H100 SXM (Hopper, 9.0)</option>
+                  </select>
+                </div>
+                <div class="ctrl-group">
+                  <label for="occThreads">Threads / Block: <strong id="occThreadsVal">256</strong></label>
+                  <input type="range" id="occThreads" min="32" max="1024" step="32" value="256" />
+                </div>
+                <div class="ctrl-group">
+                  <label for="occRegs">Registers / Thread: <strong id="occRegsVal">32</strong></label>
+                  <input type="range" id="occRegs" min="16" max="128" step="4" value="32" />
+                </div>
+                <div class="ctrl-group">
+                  <label for="occSmem">Shared Memory / Block (bytes): <strong id="occSmemVal">16384</strong></label>
+                  <input type="range" id="occSmem" min="0" max="49152" step="1024" value="16384" />
+                </div>
+                <div class="ctrl-group">
+                  <label for="occStride">SMEM Column Stride (floats): <strong id="occStrideVal">33</strong></label>
+                  <input type="range" id="occStride" min="1" max="64" step="1" value="33" />
+                </div>
+              </div>
+              <div class="occ-result" id="occResult"></div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 9. HISTORY ==================== -->
+    <section class="view" id="view-history">
+      <div class="toolbar-band">
+        <div class="container toolbar-inner">
+          <div class="ctrl-group">
+            <label for="histFilter">Category</label>
+            <select id="histFilter">
+              <option value="">All</option>
+              <option value="matmul">MatMul</option>
+              <option value="training">Training</option>
+              <option value="inference">Inference</option>
+              <option value="batch">Batch Sweep</option>
+              <option value="cuda_import">Imported CUDA</option>
+            </select>
+          </div>
+          <button class="btn-outline-dark btn-sm" id="btnRefreshHistory">Refresh</button>
+        </div>
+      </div>
+
+      <div class="band band-white">
+        <div class="container">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>ID</th><th>Category</th><th>Name</th><th>Device</th><th>Origin</th><th>Summary</th><th>Saved</th><th>Export</th></tr>
+              </thead>
+              <tbody id="historyTableBody">
+                <tr><td colspan="8" class="muted center">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="nv-footer">
+    <div class="footer-inner">
+      <span><strong>neuralbench</strong> &nbsp;|&nbsp; ML &amp; GPU Benchmarking System</span>
+      <span>Python &middot; C++17 &middot; CUDA &middot; PyTorch &middot; NumPy &middot; FastAPI</span>
+    </div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
