@@ -71,6 +71,55 @@ pytest -v
 - **Training (6 epochs, Spiral MLP)**: `94.02%` val accuracy at `25,390 samples/s`.
 - **Batch Sweep**: Peak & SLA-optimal `bs=512` at `653,294.5 samples/s`.
 
+## System Architecture
+
+```mermaid
+flowchart TD
+    UI["Dashboard UI (HTML / CSS / Canvas)"]
+    CLI["CLI Runner (scripts/run_benchmarks.py)"]
+    COLAB["Colab GPU Notebook (CUDA JSON Export)"]
+
+    API["FastAPI Backend (REST + WebSocket /ws/train)"]
+
+    subgraph Core["Python Benchmarking & Analysis Layer (neuralbench/)"]
+        HW["hardware.py (CPU / GPU Detection & Calibration)"]
+        ROOF["roofline.py (AI, Ridge Point & GPU Estimates)"]
+        MM["matmul_bench.py (GEMM & Fusion Ladder)"]
+        TR["trainer.py (PyTorch + NumPy Training)"]
+        INF["inference_bench.py (FP32 / Fused / INT8)"]
+        BAT["batch_bench.py (Batch Sweep & p99 SLA)"]
+        KLAB["kernel_lab.py (Source Viewer & SM Occupancy)"]
+        DB["storage.py (SQLite Run History)"]
+    end
+
+    BRIDGE["native_bridge.py (ctypes FFI)"]
+
+    subgraph Native["Compiled Compute Engines"]
+        CPP["C++17 CPU Engine (OpenMP + AVX2+FMA DLL)"]
+        CUDA["CUDA C++ Suite (SMEM Tiled, Reg-Blocked, Warp Softmax, cuBLAS)"]
+    end
+
+    HOST["Host Hardware (CPU / NVIDIA GPU)"]
+
+    UI -->|"HTTP + WebSocket"| API
+    COLAB -->|"Import CUDA JSON"| API
+    API --> Core
+    CLI --> Core
+    Core --> DB
+    MM --> BRIDGE
+    HW --> BRIDGE
+    INF --> BRIDGE
+    TR --> HOST
+    INF --> HOST
+    BAT --> HOST
+    BRIDGE --> CPP
+    BRIDGE --> CUDA
+    CPP --> HOST
+    CUDA --> HOST
+```
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for Roofline equations, memory-hierarchy derivations, and CUDA/CPU kernel details.
+
 ## Repository Structure
 
 ```text
